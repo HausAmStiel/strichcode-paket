@@ -1,0 +1,61 @@
+name: Artikel-Paket
+
+on:
+  schedule:
+    # Montag 03:30 UTC = 04:30 Winterzeit / 05:30 Sommerzeit in der Schweiz.
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paket
+  cancel-in-progress: false
+
+env:
+  QUELLE: https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Export von Open Food Facts holen
+        run: |
+          df -h "$RUNNER_TEMP"
+          curl --fail --location --retry 5 --retry-delay 30 --silent --show-error -o "$RUNNER_TEMP/food.parquet" "$QUELLE"
+          ls -lh "$RUNNER_TEMP/food.parquet"
+      - name: Paket bauen
+        run: python -m paket.bauen --quelle "$RUNNER_TEMP/food.parquet" --ausgabe public
+      - name: Paket veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          datei=$(python -c "import json; print(json.load(open('public/stand.json'))['datei'])")
+          gh release view paket >/dev/null 2>&1 || gh release create paket --title "Artikel-Paket Schweiz" --notes-file HINWEIS-PAKET.md
+          # Zuerst die neue Paket-Datei, dann der Stand, der auf sie zeigt – so sieht die App nie einen Stand ohne Datei.
+          gh release upload paket "public/$datei" --clobber
+          gh release upload paket public/stand.json --clobber
+          # Ältere Pakete entfernen; das vorherige bleibt, falls ein Gerät es gerade lädt.
+          gh release view paket --json assets --jq '.assets[].name' | grep '^ch-.*\.sqlite\.xz$' | sort | head -n -2 | while read -r alt; do
+            gh release delete-asset paket "$alt" --yes
+          done
+      - name: Stand im Repository ablegen
+        run: |
+          cp public/stand.json stand.json
+          git config user.name "strichcode-paket[bot]"
+          git config user.email "strichcode-paket@users.noreply.github.com"
+          git add stand.json
+          if git diff --cached --quiet; then
+            echo "Keine Änderung"
+          else
+            git commit -m "Paket $(date -u +%Y-%m-%d)"
+            git push
+          fi
