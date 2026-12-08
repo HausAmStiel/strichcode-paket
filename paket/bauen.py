@@ -44,13 +44,13 @@ NAEHRWERTE = {
 
 def text_in(spalte: str, sprache: str) -> str:
     """Erster nicht leerer Text einer Sprache aus einer Liste von (lang, text)."""
-    return (f"nullif(trim(list_filter({spalte}, x -> x.lang = '{sprache}' AND x.\"text\" IS NOT NULL "
+    return (f"nullif(trim(list_filter({spalte}, lambda x: x.lang = '{sprache}' AND x.\"text\" IS NOT NULL "
             f"AND trim(x.\"text\") <> '')[1].\"text\"), '')")
 
 
 def abfrage(quelle: str, limit: int | None) -> str:
     naehr = ",\n  ".join(
-        f"list_filter(nutriments, x -> x.name = '{name}')[1].\"100g\" AS {kurz}" for kurz, name in NAEHRWERTE.items()
+        f"list_filter(nutriments, lambda x: x.name = '{name}')[1].\"100g\" AS {kurz}" for kurz, name in NAEHRWERTE.items()
     )
     return f"""
 SELECT
@@ -63,10 +63,10 @@ SELECT
   nullif(trim(quantity), '') AS qty,
   try_cast(product_quantity AS DOUBLE) AS grams,
   coalesce(nullif(trim(categories), ''),
-           array_to_string(list_transform(categories_tags, x -> replace(regexp_replace(x, '^[a-z]+:', ''), '-', ' ')), ', ')) AS cats,
+           array_to_string(list_transform(categories_tags, lambda x: replace(regexp_replace(x, '^[a-z]+:', ''), '-', ' ')), ', ')) AS cats,
   coalesce({text_in('ingredients_text', 'de')}, {text_in('ingredients_text', 'main')}) AS ingr,
   {naehr},
-  list_transform(list_filter(images, x -> x.key LIKE 'front%' AND x.rev IS NOT NULL), x -> x.key || '.' || x.rev) AS bilder,
+  list_transform(list_filter(images, lambda x: x.key LIKE 'front%' AND x.rev IS NOT NULL), lambda x: x.key || '.' || x.rev) AS bilder,
   food_groups_tags AS gruppen,
   nullif(lower(nutriscore_grade), '') AS ns,
   nova_group AS nova,
