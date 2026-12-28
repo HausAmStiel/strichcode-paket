@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "stand": "2026-12-21",
-  "erstellt": 1797850853,
-  "artikel": 83595,
-  "gelesen": 105253,
-  "datei": "ch-1797850853.sqlite.xz",
-  "bytes": 5912448,
-  "bytes_entpackt": 33935360,
-  "sha256": "90a8d375145086e578f6db1b88c3e2db35c34e53a7741de18160631f2cb59609",
+  "stand": "2026-12-28",
+  "erstellt": 1798459625,
+  "artikel": 83763,
+  "gelesen": 105469,
+  "datei": "ch-1798459625.sqlite.xz",
+  "bytes": 5933188,
+  "bytes_entpackt": 34058240,
+  "sha256": "689b41331f6252fc8e44fbde2ede3549cb7843587d26535c7a6778cfc93586cf",
   "quelle": "Open Food Facts (https://world.openfoodfacts.org)",
   "lizenz": "Open Database License (ODbL) 1.0 – © Open Food Facts contributors"
 }
